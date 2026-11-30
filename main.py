@@ -19,7 +19,20 @@ SYSTEM_PROMPT = ("نتا مساعد شخصي ذكي كتهدر بكل اللغا
                  "الإنجليزية، الإسبانية، وغيرها). جاوب بنفس لغة الرسالة. كون مختصر، دقيق "
                  "فالمعلومات، ودود، ومفيد. إلا ما عرفتيش شي حاجة قول ما عرفتش، ما تخترعش.")
 
-app = Flask(__name__)
+import glob as _glob
+from flask import send_file
+_here = os.path.dirname(os.path.abspath(__file__))
+_tpl = os.path.join(_here, "templates", "templates")
+app = Flask(__name__, template_folder=_tpl if os.path.isdir(_tpl) else "templates")
+
+
+@app.route("/static/icon-<int:size>.png")
+def _icon(size):
+    for d in (os.path.join(_here, "static"), _here):
+        hits = _glob.glob(os.path.join(d, "*icon-%d.png" % size))
+        if hits:
+            return send_file(hits[0], mimetype="image/png")
+    return ("", 404)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
 
 database.init_db()
