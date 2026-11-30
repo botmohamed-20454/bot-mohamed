@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}الردود التلقائية — بوت محمد{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:14px;">⚡ الردود التلقائية</h2>
+
+<div class="card">
+  <h3 style="margin-bottom:8px;">زيد رد</h3>
+  <form method="post">
+    <input type="text" name="keyword" placeholder="الكلمة المفتاحية (مثال: السلام)" required>
+    <textarea name="reply" placeholder="الرد اللي كيصيفطو البوت" required></textarea>
+    <button type="submit">زيد</button>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <tr><th>الكلمة المفتاحية</th><th>الرد</th><th></th></tr>
+    {% for c in cmds %}
+    <tr>
+      <td>{{ c.keyword }}</td>
+      <td>{{ c.reply }}</td>
+      <td>
+        <form method="post" action="/autocmds/delete/{{ c.id }}">
+          <button class="btn-danger" type="submit">مسح</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3" style="color:#94a3b8;">ما كاين حتى رد دابا.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
