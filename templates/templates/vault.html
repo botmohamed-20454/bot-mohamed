@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}المحفظة — بوت محمد{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:14px;">🔐 محفظة كلمات السر (مشفرة)</h2>
+
+<div class="card">
+  <h3 style="margin-bottom:8px;">زيد كلمة سر</h3>
+  <form method="post">
+    <input type="text" name="name" placeholder="الاسم (مثال: Gmail)" required>
+    <input type="text" name="username" placeholder="اسم المستخدم / الإيميل">
+    <input type="password" name="password" placeholder="كلمة السر" required>
+    <input type="text" name="note" placeholder="ملاحظة (اختياري)">
+    <button type="submit">خزّن</button>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <tr><th>الاسم</th><th>المستخدم</th><th>ملاحظة</th><th></th></tr>
+    {% for e in entries %}
+    <tr>
+      <td>{{ e.name }}</td>
+      <td>{{ e.username or '—' }}</td>
+      <td>{{ e.note or '—' }}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn-muted" onclick="reveal({{ e.id }}, this)">وري</button>
+        <form method="post" action="/vault/delete/{{ e.id }}" style="display:inline;">
+          <button class="btn-danger" type="submit">مسح</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" style="color:#94a3b8;">المحفظة خاوية دابا.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+<script>
+async function reveal(id, btn) {
+  const res = await fetch('/vault/reveal/' + id);
+  const data = await res.json();
+  btn.textContent = data.password;
+}
+</script>
+{% endblock %}
