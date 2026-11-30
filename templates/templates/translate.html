@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}الترجمة إلى الفصحى — بوت محمد{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:14px;">🌐 الترجمة إلى العربية الفصحى</h2>
+<div class="card">
+  <p style="color:#94a3b8;margin-bottom:8px;">اكتب نصاً بأي لغة أو بالدارجة المغربية، وسيُترجم إلى العربية الفصحى الحديثة.</p>
+  <textarea id="src" placeholder="اكتب النص هنا..." style="min-height:130px;"></textarea>
+  <button id="go" type="button">ترجم</button>
+</div>
+<div class="card" id="outcard" style="display:none;">
+  <h3 style="margin-bottom:8px;color:#22c55e;">الترجمة</h3>
+  <div id="out" style="white-space:pre-wrap;line-height:1.9;font-size:1.1rem;"></div>
+  <button id="copy" type="button" class="btn-muted" style="margin-top:10px;">نسخ</button>
+</div>
+<script>
+const go = document.getElementById('go'), out = document.getElementById('out');
+go.addEventListener('click', async () => {
+  const text = document.getElementById('src').value.trim();
+  if (!text) return;
+  go.disabled = true; go.textContent = 'جارٍ الترجمة...';
+  try {
+    const res = await fetch('/translate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
+    const data = await res.json();
+    out.textContent = data.result;
+  } catch (e) { out.textContent = 'تعذّر الاتصال، حاول مرة أخرى.'; }
+  document.getElementById('outcard').style.display = 'block';
+  go.disabled = false; go.textContent = 'ترجم';
+});
+document.getElementById('copy').addEventListener('click', () => navigator.clipboard && navigator.clipboard.writeText(out.textContent));
+</script>
+{% endblock %}

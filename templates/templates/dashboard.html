@@ -11,18 +11,26 @@
   </a>
   <a href="/vault" class="card" style="text-decoration:none;color:inherit;text-align:center;">
     <div style="font-size:1.8rem;">🔐</div>
-    <div>المحفظة</div>
-    <div style="color:#22c55e;font-weight:bold;">{{ stats.vault }} كلمة سر</div>
+    <div>الخزنة</div>
+    <div style="color:#22c55e;font-weight:bold;">{{ stats.vault }} كلمة مرور</div>
   </a>
   <a href="/autocmds" class="card" style="text-decoration:none;color:inherit;text-align:center;">
     <div style="font-size:1.8rem;">⚡</div>
-    <div>الردود التلقائية</div>
+    <div>الردود الآلية</div>
     <div style="color:#22c55e;font-weight:bold;">{{ stats.autocmds }} رد</div>
+  </a>
+  <a href="/translate" class="card" style="text-decoration:none;color:inherit;text-align:center;">
+    <div style="font-size:1.8rem;">🌐</div>
+    <div>الترجمة إلى الفصحى</div>
+  </a>
+  <a href="/requests" class="card" style="text-decoration:none;color:inherit;text-align:center;">
+    <div style="font-size:1.8rem;">✨</div>
+    <div>ميزات</div>
   </a>
   <a href="/features" class="card" style="text-decoration:none;color:inherit;text-align:center;">
     <div style="font-size:1.8rem;">🧩</div>
-    <div>ميزاتي</div>
-    <div style="color:#22c55e;font-weight:bold;">{{ stats.features }} مفعلة</div>
+    <div>الإضافات</div>
+    <div style="color:#22c55e;font-weight:bold;">{{ stats.features }} مفعّلة</div>
   </a>
 </div>
 
@@ -32,7 +40,7 @@
   <p style="margin:6px 0;">
     <span style="display:inline-block;width:10px;height:10px;border-radius:50%;
                  background:{{ '#22c55e' if on else '#475569' }};margin-inline-end:8px;"></span>
-    {{ name }} — {{ 'مربوطة' if on else 'ماشي مربوطة (زيد المفتاح فـ .env)' }}
+    {{ name }} — {{ 'مرتبطة' if on else 'غير مرتبطة (أضف المفتاح في ملف .env)' }}
   </p>
   {% endfor %}
 </div>
@@ -40,8 +48,8 @@
 <div class="card">
   <h3 style="margin-bottom:10px;">الإعدادات</h3>
   <form method="post" action="/settings" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-    <input type="text" name="new_code" placeholder="كود دخول جديد" style="flex:1;min-width:160px;">
-    <button type="submit">بدّل الكود</button>
+    <input type="text" name="new_code" placeholder="رمز دخول جديد" style="flex:1;min-width:160px;">
+    <button type="submit">غيّر الرمز</button>
   </form>
 </div>
 {% endblock %}

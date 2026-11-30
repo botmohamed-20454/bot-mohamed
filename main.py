@@ -15,9 +15,9 @@ import providers
 import vault as vault_crypto
 
 # البرومبت الرئيسي ديال البوت
-SYSTEM_PROMPT = ("نتا مساعد شخصي ذكي كتهدر بكل اللغات (العربية، الدارجة المغربية، الفرنسية، "
-                 "الإنجليزية، الإسبانية، وغيرها). جاوب بنفس لغة الرسالة. كون مختصر، دقيق "
-                 "فالمعلومات، ودود، ومفيد. إلا ما عرفتيش شي حاجة قول ما عرفتش، ما تخترعش.")
+SYSTEM_PROMPT = ("أنت مساعد شخصي ذكي. تحدّث مع المستخدم بالدارجة المغربية (مكتوبة بالحروف العربية) "
+                 "بأسلوب بسيط وودود، إلا إذا كتب بلغة أخرى فأجب بلغته. كن مختصراً ودقيقاً ومفيداً. "
+                 "وإذا لم تعرف شيئاً فقل إنك لا تعرف ولا تخترع.")
 
 import glob as _glob
 from flask import send_file
@@ -56,11 +56,13 @@ def login_required(view):
 @app.route("/", methods=["GET", "POST"])
 def login():
     error = None
+    if request.method == "GET" and session.get("auth"):
+        return redirect(url_for("dashboard"))
     if request.method == "POST":
         if request.form.get("code") == get_access_code():
             session["auth"] = True
             return redirect(url_for("dashboard"))
-        error = "الكود غلط، عاود."
+        error = "الرمز غير صحيح، حاول مرة أخرى."
     return render_template("login.html", error=error)
 
 
@@ -164,6 +166,35 @@ def chat():
     return render_template("chat.html", history=history)
 
 
+@app.route("/chat/media", methods=["POST"])
+@login_required
+def chat_media():
+    """رسالة صوتية أو صورة (مع نص اختياري)."""
+    import base64
+    f = request.files.get("file")
+    text = (request.form.get("text") or "").strip()
+    if not f:
+        return jsonify({"reply": "لم يصل أي ملف.", "text": text})
+    data = f.read()
+    if len(data) > 8 * 1024 * 1024:
+        return jsonify({"reply": "الملف كبير جداً (الحد 8 ميغا).", "text": text})
+    mime = f.mimetype or ""
+    if mime.startswith("audio/") or mime == "video/webm":
+        try:
+            heard = providers.transcribe(data, f.filename or "voice.webm", mime or "audio/webm")
+        except Exception as e:
+            return jsonify({"reply": f"تعذّر تحويل الصوت إلى نص: {e}", "text": ""})
+        if not heard:
+            return jsonify({"reply": "لم أفهم الرسالة الصوتية، حاول مرة أخرى.", "text": ""})
+        return jsonify({"text": "🎤 " + heard, "reply": handle_message("web", "local", heard)})
+    if mime.startswith("image/"):
+        reply = providers.ask_vision(SYSTEM_PROMPT, text, base64.b64encode(data).decode(), mime)
+        database.save_history("web", "local", "user", "🖼️ " + (text or "صورة"))
+        database.save_history("web", "local", "assistant", reply)
+        return jsonify({"text": "🖼️ " + (text or "صورة"), "reply": reply})
+    return jsonify({"reply": "نوع الملف غير مدعوم.", "text": text})
+
+
 # ---- الردود التلقائية ----
 @app.route("/autocmds", methods=["GET", "POST"])
 @login_required
@@ -184,7 +215,7 @@ def autocmd_delete(cmd_id):
     return redirect(url_for("autocmds"))
 
 
-# ---- ميزاتي ----
+# ---- الإضافات البرمجية ----
 @app.route("/features", methods=["GET", "POST"])
 @login_required
 def features_page():
@@ -222,7 +253,72 @@ def feature_delete(feature_id):
     return redirect(url_for("features_page"))
 
 
-# ---- Webhooks ديال المنصات ----
+
+# ---- الترجمة إلى الفصحى ----
+TRANSLATE_PROMPT = ("أنت مترجم محترف. ترجم النص الذي يرسله المستخدم إلى اللغة العربية الفصحى الحديثة "
+                    "(الفصحى المعاصرة) بدقة وبأسلوب سليم. إذا كان النص بالدارجة المغربية أو بأي لهجة أو لغة "
+                    "أخرى فحوّله إلى الفصحى. أرجع الترجمة فقط بدون شرح أو مقدمة أو علامات اقتباس.")
+
+
+@app.route("/translate", methods=["GET", "POST"])
+@login_required
+def translate_page():
+    if request.method == "POST":
+        data = request.get_json(silent=True) or request.form
+        text = (data.get("text") or "").strip()
+        if not text:
+            return jsonify({"result": ""})
+        msgs = [{"role": "system", "content": TRANSLATE_PROMPT},
+                {"role": "user", "content": text[:4000]}]
+        return jsonify({"result": providers.ask_ai(msgs)})
+    return render_template("translate.html")
+
+
+# ---- طلبات الميزات (ملاحظات) ----
+def _fr_conn():
+    conn = database.get_conn()
+    conn.execute("""CREATE TABLE IF NOT EXISTS feature_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL,
+        done INTEGER DEFAULT 0, created_at REAL)""")
+    return conn
+
+
+@app.route("/requests", methods=["GET", "POST"])
+@login_required
+def requests_page():
+    import time
+    conn = _fr_conn()
+    if request.method == "POST":
+        text = (request.form.get("text") or "").strip()
+        if text:
+            conn.execute("INSERT INTO feature_requests (text, created_at) VALUES (?,?)", (text, time.time()))
+            conn.commit()
+        conn.close()
+        return redirect(url_for("requests_page"))
+    rows = conn.execute("SELECT * FROM feature_requests ORDER BY done, id DESC").fetchall()
+    conn.close()
+    return render_template("requests.html", rows=rows)
+
+
+@app.route("/requests/toggle/<int:rid>", methods=["POST"])
+@login_required
+def requests_toggle(rid):
+    conn = _fr_conn()
+    conn.execute("UPDATE feature_requests SET done = 1 - done WHERE id=?", (rid,))
+    conn.commit(); conn.close()
+    return redirect(url_for("requests_page"))
+
+
+@app.route("/requests/delete/<int:rid>", methods=["POST"])
+@login_required
+def requests_delete(rid):
+    conn = _fr_conn()
+    conn.execute("DELETE FROM feature_requests WHERE id=?", (rid,))
+    conn.commit(); conn.close()
+    return redirect(url_for("requests_page"))
+
+
+# ---- Webhooks ----
 @app.route("/webhook/whatsapp", methods=["GET"])
 def whatsapp_verify():
     """التحقق ديال Meta: كيرد challenge إلا تطابق التوكن."""
@@ -311,38 +407,47 @@ def health():
 # ---- PWA (باش يتنصب كتطبيق على التلفون) ----
 @app.route("/manifest.json")
 def manifest():
-    return jsonify({
+    resp = jsonify({
+        "id": "/",
         "name": "بوت محمد",
         "short_name": "بوت محمد",
-        "description": "مساعد شخصي ذكي: محادثة، محفظة مشفرة، ردود تلقائية وميزاتي",
-        "start_url": "/dashboard",
+        "description": "مساعد شخصي ذكي: محادثة، خزنة مشفّرة، ردود آلية، ترجمة إلى الفصحى",
+        "start_url": "/?source=pwa",
+        "scope": "/",
         "display": "standalone",
-        "dir": "rtl",
-        "lang": "ar",
+        "orientation": "portrait",
         "background_color": "#0b1220",
         "theme_color": "#22c55e",
+        "lang": "ar",
+        "dir": "rtl",
         "icons": [
-            {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
-            {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+            {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
     })
+    resp.headers["Content-Type"] = "application/manifest+json"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 @app.route("/sw.js")
 def service_worker():
-    # service worker بسيط: كيخبّي الصفحات الثابتة باش التطبيق يفتح بسرعة
     js = """
-const CACHE = 'bot-mohamed-v1';
+const CACHE = 'bot-mohamed-v2';
+const OFFLINE = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#0b1220;color:#e5e7eb;font-family:sans-serif;text-align:center;padding:40px"><h2>لا يوجد اتصال بالإنترنت</h2><p>أعد المحاولة عند عودة الاتصال.</p></body></html>';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  e.respondWith(fetch(e.request).catch(() =>
+    caches.match(e.request).then(r => r || new Response(OFFLINE, {headers: {'Content-Type': 'text/html; charset=utf-8'}}))));
 });
 """
-    return app.response_class(js, mimetype="application/javascript")
+    resp = app.response_class(js, mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
 
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)

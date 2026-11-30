@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}المحفظة — بوت محمد{% endblock %}
+{% block title %}الخزنة — بوت محمد{% endblock %}
 {% block content %}
-<h2 style="margin-bottom:14px;">🔐 محفظة كلمات السر (مشفرة)</h2>
+<h2 style="margin-bottom:14px;">🔐 خزنة كلمات المرور (مشفّرة)</h2>
 
 <div class="card">
-  <h3 style="margin-bottom:8px;">زيد كلمة سر</h3>
+  <h3 style="margin-bottom:8px;">أضف كلمة مرور</h3>
   <form method="post">
     <input type="text" name="name" placeholder="الاسم (مثال: Gmail)" required>
-    <input type="text" name="username" placeholder="اسم المستخدم / الإيميل">
-    <input type="password" name="password" placeholder="كلمة السر" required>
+    <input type="text" name="username" placeholder="اسم المستخدم / البريد">
+    <input type="password" name="password" placeholder="كلمة المرور" required>
     <input type="text" name="note" placeholder="ملاحظة (اختياري)">
-    <button type="submit">خزّن</button>
+    <button type="submit">احفظ</button>
   </form>
 </div>
 
@@ -23,14 +23,14 @@
       <td>{{ e.username or '—' }}</td>
       <td>{{ e.note or '—' }}</td>
       <td style="white-space:nowrap;">
-        <button class="btn-muted" onclick="reveal({{ e.id }}, this)">وري</button>
+        <button class="btn-muted" onclick="reveal({{ e.id }}, this)">إظهار</button>
         <form method="post" action="/vault/delete/{{ e.id }}" style="display:inline;">
-          <button class="btn-danger" type="submit">مسح</button>
+          <button class="btn-danger" type="submit">حذف</button>
         </form>
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="4" style="color:#94a3b8;">المحفظة خاوية دابا.</td></tr>
+    <tr><td colspan="4" style="color:#94a3b8;">الخزنة فارغة حالياً.</td></tr>
     {% endfor %}
   </table>
 </div>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}ميزات — بوت محمد{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:14px;">✨ ميزات</h2>
+<div class="card">
+  <h3 style="margin-bottom:8px;">اكتب ميزة تريد إضافتها</h3>
+  <form method="post">
+    <textarea name="text" placeholder="صِف الميزة التي تريدها..." required></textarea>
+    <button type="submit">أضف</button>
+  </form>
+</div>
+{% for r in rows %}
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;{{ 'opacity:.6;' if r.done }}">
+  <div style="flex:1;min-width:180px;white-space:pre-wrap;{{ 'text-decoration:line-through;' if r.done }}">{{ r.text }}</div>
+  <div style="display:flex;gap:6px;">
+    <form method="post" action="/requests/toggle/{{ r.id }}"><button class="btn-muted" type="submit">{{ 'إلغاء الإنجاز' if r.done else 'تم' }}</button></form>
+    <form method="post" action="/requests/delete/{{ r.id }}"><button class="btn-danger" type="submit">حذف</button></form>
+  </div>
+</div>
+{% else %}
+<div class="card" style="color:#94a3b8;">لا توجد ميزات مسجّلة حالياً.</div>
+{% endfor %}
+{% endblock %}

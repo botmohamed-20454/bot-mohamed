@@ -14,9 +14,16 @@
   {% endfor %}
 </div>
 <form id="chat-form" style="display:flex;gap:8px;margin-top:10px;">
-  <textarea id="msg" placeholder="كتب رسالتك..." style="flex:1;min-height:48px;"></textarea>
-  <button type="submit">صيفط</button>
+  <textarea id="msg" placeholder="اكتب رسالتك..." style="flex:1;min-height:48px;"></textarea>
+  <button type="submit">إرسال</button>
 </form>
+<div style="display:flex;gap:8px;margin-top:8px;">
+  <label class="btn btn-muted" style="cursor:pointer;">🖼️ صورة
+    <input type="file" id="img" accept="image/*" style="display:none;">
+  </label>
+  <button type="button" id="mic" class="btn-muted">🎤 تسجيل صوتي</button>
+  <span id="st" style="color:#94a3b8;align-self:center;"></span>
+</div>
 <script>
 const box = document.getElementById('chat-box');
 box.scrollTop = box.scrollHeight;
@@ -33,6 +40,38 @@ document.getElementById('chat-form').addEventListener('submit', async (e) => {
   });
   const data = await res.json();
   addBubble(data.reply, false);
+});
+async function sendMedia(blob, name, text) {
+  const fd = new FormData(); fd.append('file', blob, name); if (text) fd.append('text', text);
+  document.getElementById('st').textContent = 'جارٍ المعالجة...';
+  try {
+    const res = await fetch('/chat/media', {method:'POST', body: fd});
+    const d = await res.json();
+    if (d.text) addBubble(d.text, true);
+    addBubble(d.reply, false);
+  } catch (e) { addBubble('تعذّر الاتصال، حاول مرة أخرى.', false); }
+  document.getElementById('st').textContent = '';
+}
+document.getElementById('img').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  sendMedia(f, f.name, document.getElementById('msg').value.trim()); document.getElementById('msg').value = ''; e.target.value = '';
+});
+let rec = null, chunks = [];
+document.getElementById('mic').addEventListener('click', async () => {
+  const b = document.getElementById('mic');
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    rec = new MediaRecorder(stream); chunks = [];
+    rec.ondataavailable = (ev) => chunks.push(ev.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, {type: rec.mimeType || 'audio/webm'});
+      rec = null; b.textContent = '🎤 تسجيل صوتي';
+      sendMedia(blob, 'voice.webm', '');
+    };
+    rec.start(); b.textContent = '⏹️ إيقاف وإرسال';
+  } catch (e) { alert('لا يمكن الوصول إلى الميكروفون.'); }
 });
 function addBubble(text, isUser) {
   const wrap = document.createElement('div');
