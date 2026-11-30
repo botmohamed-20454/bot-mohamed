@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}ميزاتي — بوت محمد{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:14px;">🧩 ميزاتي</h2>
+
+<div class="card" style="border-color:#f59e0b;">
+  <p style="color:#fbbf24;font-size:.9rem;">
+    ⚠️ تنبيه أمني: الميزات كتنفذ كود بايثون فالسيرفر. زيد غير كود نتي كاتبو ولا فاهمو،
+    وما تلصقش كود من مصدر ما كتثقش فيه.
+  </p>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom:8px;">زيد ميزة جديدة</h3>
+  <form method="post">
+    <input type="text" name="name" placeholder="اسم الميزة (مثال: عداد الكلمات)" required>
+    <textarea name="code" placeholder='كود بايثون. عندك context["query"] و context["user"] و context["platform"]. حط النتيجة فـ result.
+مثال:
+words = len(context["query"].split())
+result = f"عدد الكلمات: {words}"' style="min-height:130px;font-family:monospace;direction:ltr;text-align:left;" required></textarea>
+    <button type="submit">زيد الميزة</button>
+  </form>
+</div>
+
+{% for f in feats %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <div>
+      <strong>{{ f.name }}</strong>
+      <span style="color:{{ '#22c55e' if f.enabled else '#64748b' }};font-size:.85rem;">
+        — {{ 'مفعلة' if f.enabled else 'مسدودة' }}
+      </span>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <form method="post" action="/features/toggle/{{ f.id }}">
+        <button class="btn-muted" type="submit">{{ 'سدّها' if f.enabled else 'فعلها' }}</button>
+      </form>
+      <form method="post" action="/features/delete/{{ f.id }}">
+        <button class="btn-danger" type="submit">مسح</button>
+      </form>
+    </div>
+  </div>
+  <pre style="background:#0b1220;border:1px solid #1e293b;border-radius:8px;padding:10px;
+              margin-top:10px;font-size:.85rem;direction:ltr;text-align:left;overflow-x:auto;">{{ f.code }}</pre>
+  {% if f.enabled %}
+  <div style="display:flex;gap:8px;margin-top:10px;">
+    <input type="text" id="q-{{ f.id }}" placeholder="query (اختياري)" style="flex:1;">
+    <button onclick="runFeature({{ f.id }})">جرب</button>
+  </div>
+  <pre id="out-{{ f.id }}" style="display:none;background:#052e16;border:1px solid #166534;
+       border-radius:8px;padding:10px;margin-top:8px;font-size:.9rem;white-space:pre-wrap;"></pre>
+  {% endif %}
+</div>
+{% else %}
+<div class="card" style="color:#94a3b8;">ما زدتي حتى ميزة دابا.</div>
+{% endfor %}
+
+<script>
+async function runFeature(id) {
+  const q = document.getElementById('q-' + id).value;
+  const out = document.getElementById('out-' + id);
+  const res = await fetch('/features/run/' + id, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({query: q})
+  });
+  const data = await res.json();
+  out.style.display = 'block';
+  out.textContent = data.result;
+}
+</script>
+{% endblock %}
