@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}لوحة التحكم — بوت محمد{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:14px;">لوحة التحكم</h2>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+  <a href="/chat" class="card" style="text-decoration:none;color:inherit;text-align:center;">
+    <div style="font-size:1.8rem;">💬</div>
+    <div>المحادثة</div>
+    <div style="color:#22c55e;font-weight:bold;">{{ stats.messages }} رسالة</div>
+  </a>
+  <a href="/vault" class="card" style="text-decoration:none;color:inherit;text-align:center;">
+    <div style="font-size:1.8rem;">🔐</div>
+    <div>المحفظة</div>
+    <div style="color:#22c55e;font-weight:bold;">{{ stats.vault }} كلمة سر</div>
+  </a>
+  <a href="/autocmds" class="card" style="text-decoration:none;color:inherit;text-align:center;">
+    <div style="font-size:1.8rem;">⚡</div>
+    <div>الردود التلقائية</div>
+    <div style="color:#22c55e;font-weight:bold;">{{ stats.autocmds }} رد</div>
+  </a>
+  <a href="/features" class="card" style="text-decoration:none;color:inherit;text-align:center;">
+    <div style="font-size:1.8rem;">🧩</div>
+    <div>ميزاتي</div>
+    <div style="color:#22c55e;font-weight:bold;">{{ stats.features }} مفعلة</div>
+  </a>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom:10px;">حالة المنصات</h3>
+  {% for name, on in platforms.items() %}
+  <p style="margin:6px 0;">
+    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;
+                 background:{{ '#22c55e' if on else '#475569' }};margin-inline-end:8px;"></span>
+    {{ name }} — {{ 'مربوطة' if on else 'ماشي مربوطة (زيد المفتاح فـ .env)' }}
+  </p>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom:10px;">الإعدادات</h3>
+  <form method="post" action="/settings" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <input type="text" name="new_code" placeholder="كود دخول جديد" style="flex:1;min-width:160px;">
+    <button type="submit">بدّل الكود</button>
+  </form>
+</div>
+{% endblock %}
