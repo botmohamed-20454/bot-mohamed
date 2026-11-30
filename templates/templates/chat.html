@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}المحادثة — بوت محمد{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:14px;">المحادثة الذكية</h2>
+<div class="card" id="chat-box" style="min-height:300px;max-height:55vh;overflow-y:auto;">
+  {% for m in history %}
+  <div style="display:flex;justify-content:{{ 'flex-end' if m.role == 'user' else 'flex-start' }};margin:8px 0;">
+    <div style="max-width:75%;padding:10px 14px;border-radius:14px;
+                background:{{ '#22c55e' if m.role == 'user' else '#1e293b' }};
+                color:{{ '#0b1220' if m.role == 'user' else '#e5e7eb' }};">
+      {{ m.content }}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<form id="chat-form" style="display:flex;gap:8px;margin-top:10px;">
+  <textarea id="msg" placeholder="كتب رسالتك..." style="flex:1;min-height:48px;"></textarea>
+  <button type="submit">صيفط</button>
+</form>
+<script>
+const box = document.getElementById('chat-box');
+box.scrollTop = box.scrollHeight;
+document.getElementById('chat-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ta = document.getElementById('msg');
+  const text = ta.value.trim();
+  if (!text) return;
+  ta.value = '';
+  addBubble(text, true);
+  const res = await fetch('/chat', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({message: text})
+  });
+  const data = await res.json();
+  addBubble(data.reply, false);
+});
+function addBubble(text, isUser) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;margin:8px 0;justify-content:' + (isUser ? 'flex-end' : 'flex-start');
+  const b = document.createElement('div');
+  b.style.cssText = 'max-width:75%;padding:10px 14px;border-radius:14px;background:' +
+    (isUser ? '#22c55e;color:#0b1220' : '#1e293b;color:#e5e7eb');
+  b.textContent = text;
+  wrap.appendChild(b);
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+}
+</script>
+{% endblock %}
