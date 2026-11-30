@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#22c55e">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <title>{% block title %}بوت محمد{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: #0b1220; color: #e5e7eb; min-height: 100vh;
+    }
+    header {
+      background: #0f172a; border-bottom: 2px solid #22c55e;
+      padding: 12px 16px; display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    header h1 { font-size: 1.2rem; color: #22c55e; }
+    nav a {
+      color: #cbd5e1; text-decoration: none; margin-inline-start: 14px;
+      font-size: .95rem;
+    }
+    nav a:hover, nav a.active { color: #22c55e; }
+    main { max-width: 900px; margin: 0 auto; padding: 20px 16px; }
+    .card {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 12px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    input, textarea, select {
+      width: 100%; padding: 10px; margin: 6px 0; border-radius: 8px;
+      border: 1px solid #334155; background: #0b1220; color: #e5e7eb;
+      font-family: inherit; font-size: 1rem;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    button, .btn {
+      background: #22c55e; color: #0b1220; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: bold; cursor: pointer; font-size: .95rem;
+    }
+    button:hover, .btn:hover { background: #16a34a; }
+    .btn-danger { background: #ef4444; color: #fff; padding: 6px 12px; font-size: .85rem; }
+    .btn-muted { background: #334155; color: #e5e7eb; padding: 6px 12px; font-size: .85rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; text-align: right; border-bottom: 1px solid #1e293b; }
+    th { color: #22c55e; }
+    .error { color: #f87171; margin: 8px 0; }
+    .ok { color: #22c55e; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🤖 بوت محمد</h1>
+    {% if session.get('auth') %}
+    <nav>
+      <a href="/dashboard" class="{{ 'active' if request.path == '/dashboard' }}">لوحة التحكم</a>
+      <a href="/chat" class="{{ 'active' if request.path == '/chat' }}">المحادثة</a>
+      <a href="/vault" class="{{ 'active' if request.path == '/vault' }}">المحفظة</a>
+      <a href="/autocmds" class="{{ 'active' if request.path == '/autocmds' }}">الردود</a>
+      <a href="/features" class="{{ 'active' if request.path == '/features' }}">ميزاتي</a>
+      <a href="/logout">خروج</a>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // تسجيل الـ service worker باش يتنصب كتطبيق على التلفون
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+  </script>
+</body>
+</html>
